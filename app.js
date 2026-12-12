@@ -197,7 +197,7 @@
     }
     let referrer = '';
     try { referrer = document.referrer ? new URL(document.referrer).origin : ''; } catch { /* Нет корректного источника. */ }
-    window.ym(metrikaId, 'hit', trackingURL.href, { referer: referrer, title: 'Андрей Шубартсов — риелтор в Пскове' });
+    window.ym(metrikaId, 'hit', trackingURL.href, { referer: referrer, title: 'Андрей Шубарцов — риелтор в Пскове' });
   }
   function setAnalytics(allow) {
     analyticsAllowed = allow && hasMetrika;

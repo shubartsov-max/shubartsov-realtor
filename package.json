@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Персональный сайт риелтора Андрея Шубартсова",
+  "description": "Персональный сайт риелтора Андрея Шубарцова",
   "scripts": {
     "dev": "node scripts/preview.mjs",
     "build": "node scripts/build.mjs"
