@@ -6,10 +6,9 @@
   "description": "Персональный сайт риелтора Андрея Шубартсова",
   "scripts": {
     "dev": "node scripts/preview.mjs",
-    "build": "node scripts/build.mjs",
-    "test": "node --test tests/lead-service.test.mjs",
-    "start:receiver": "node --env-file=server/.env server/server.mjs",
-    "leads:read": "node --env-file=server/.env server/read-leads.mjs"
+    "build": "node scripts/build.mjs"
   },
-  "engines": { "node": ">=22.0.0" }
+  "engines": {
+    "node": ">=22.0.0"
+  }
 }

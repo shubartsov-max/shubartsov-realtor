@@ -8,3 +8,5 @@ dist/
 *.notified
 *.log
 .qa/
+
+.publish/
