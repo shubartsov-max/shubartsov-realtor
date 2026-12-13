@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
+const port = Number(process.env.PORT || 4174);
 const allowed = new Set(['index.html', 'privacy.html', 'styles.css', 'app.js', 'config.js']);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 export const previewServer = http.createServer(async (req, res) => {
@@ -20,4 +21,4 @@ export const previewServer = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': mime[path.extname(name)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch { res.writeHead(404); res.end(); }
-}).listen(4173, '127.0.0.1', () => console.log('Local: http://127.0.0.1:4173'));
+}).listen(port, '127.0.0.1', () => console.log(`Local: http://127.0.0.1:${port}`));

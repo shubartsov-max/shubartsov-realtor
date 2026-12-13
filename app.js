@@ -4,7 +4,7 @@
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   const validServices = new Set(['general', 'buy', 'sell', 'exchange', 'check']);
-  const allowedGoals = new Set(['consult_open', 'buyer_open', 'seller_open', 'exchange_open', 'check_open', 'phone_click', 'telegram_click', 'lead_success']);
+  const allowedGoals = new Set(['consult_open', 'buyer_open', 'seller_open', 'exchange_open', 'check_open', 'phone_click', 'telegram_click', 'vk_click', 'lead_success']);
   const consentKey = 'shubartsov.analytics.v1';
   let analyticsLoaded = false;
   let analyticsAllowed = false;
@@ -43,16 +43,35 @@
   // Контакты берутся из одного публичного файла, без секретов.
   const phone = /^\+\d{10,15}$/.test(config.phone || '') ? config.phone : '+79113502019';
   const telegram = /^https:\/\/t\.me\/[a-zA-Z0-9_]{5,32}$/.test(config.telegram || '') ? config.telegram : 'https://t.me/shubartsov';
+  const vk = /^https:\/\/(?:vk\.ru|vk\.com)\/[a-zA-Z0-9_.]{2,64}$/.test(config.vk || '') ? config.vk : 'https://vk.ru/andreyshubartsov';
   $$('[data-contact="phone"]').forEach((link) => {
     link.href = `tel:${phone}`;
-    if (link.classList.contains('header-phone') || link.classList.contains('footer-phone') || link.closest('.dialog-contacts')) link.textContent = config.phoneDisplay || phone;
+    if (link.matches('.header-phone, .footer-phone, .contact-phone')) link.textContent = config.phoneDisplay || phone;
+    if (link.classList.contains('dialog-phone')) link.textContent = `Позвонить ${config.phoneDisplay || phone}`;
     link.addEventListener('click', () => goal('phone_click'));
   });
   $$('[data-contact="telegram"]').forEach((link) => {
     link.href = telegram;
     link.addEventListener('click', () => goal('telegram_click'));
   });
+  $$('[data-contact="vk"]').forEach((link) => {
+    link.href = vk;
+    link.addEventListener('click', () => goal('vk_click'));
+  });
   $('#year').textContent = String(new Date().getFullYear());
+
+  // Черновики не выдаются за отзывы и кейсы. Перед запуском их можно скрыть одним флагом.
+  if (config.showDraftContent !== true) {
+    $$('[data-draft]').forEach((item) => { item.hidden = true; });
+    $$('.draft-explanation').forEach((item) => { item.hidden = true; });
+    $$('[data-draft-section]').forEach((section) => {
+      section.hidden = !section.querySelector('article:not([hidden])');
+    });
+    $$('[data-draft-nav]').forEach((link) => {
+      const section = document.getElementById(link.hash.slice(1));
+      link.hidden = !section || section.hidden;
+    });
+  }
 
   const menuToggle = $('.menu-toggle');
   const mobileMenu = $('#mobile-menu');
@@ -84,31 +103,45 @@
   const formReady = Boolean(endpoint && config.privacyReady === true);
   const form = $('#lead-form');
   const formStatus = $('#form-status');
+  $('#lead-fields').disabled = !formReady;
+  $('#form-preview-note').hidden = formReady;
+  $('#callback-option').hidden = !formReady;
+  $('.form-bottom-note').hidden = !formReady;
+  $('.form-disabled-link').hidden = formReady;
   if (!formReady) {
-    $('#lead-fields').disabled = true;
-    form.hidden = true;
-    $('.form-bottom-note').hidden = true;
-    $('.dialog-intro').textContent = 'Напишите пару слов о своей задаче в Telegram или позвоните. Если удобнее, чтобы я перезвонил, предложите время в сообщении.';
-    $('.dialog-contacts').classList.add('contact-options');
-    const telegramLink = $('.dialog-contacts [data-contact="telegram"]');
-    telegramLink.textContent = 'Написать в Telegram';
-    telegramLink.classList.add('button', 'primary');
-    const phoneLink = $('.dialog-contacts [data-contact="phone"]');
-    phoneLink.textContent = `Позвонить ${config.phoneDisplay || phone}`;
-    phoneLink.classList.add('button', 'outlined');
+    $('.contact-form-panel').hidden = config.showDraftContent !== true;
+    $('.contact-section').classList.toggle('contact-direct', config.showDraftContent !== true);
   }
+  const serviceCopy = {
+    general: ['Начнём с разговора', 'Можно рассказать о ситуации в целом или задать один вопрос.'],
+    buy: ['Обсудим покупку', 'Расскажите о желаемой квартире, районе и примерном бюджете.'],
+    sell: ['Обсудим продажу', 'Расскажите о квартире, ваших планах и желаемых сроках.'],
+    exchange: ['Спланируем переезд', 'Обсудим продажу вашей квартиры и покупку следующей в одном плане.'],
+    check: ['Обсудим проверку', 'Пришлите ссылку на найденную квартиру. Определим, какие документы понадобятся для проверки.']
+  };
   $$('[data-consult]').forEach((button) => button.addEventListener('click', () => {
     const service = validServices.has(button.dataset.consult) ? button.dataset.consult : 'general';
     if (!submitting) {
       $('#service').value = service;
-      $('#form-content').hidden = false;
-      $('#form-success').hidden = true;
+      if (formReady) {
+        form.hidden = false;
+        $('#form-success').hidden = true;
+        $('.form-bottom-note').hidden = false;
+      }
       formStatus.textContent = '';
       formStatus.classList.remove('error');
     }
+    $('#dialog-title').textContent = serviceCopy[service][0];
+    $('#dialog-context').textContent = serviceCopy[service][1];
     openDialog($('#consult-dialog'));
     goal({ buy: 'buyer_open', sell: 'seller_open', exchange: 'exchange_open', check: 'check_open' }[service] || 'consult_open');
   }));
+  $('#callback-option').addEventListener('click', () => {
+    if (!formReady) return;
+    $('#consult-dialog').close();
+    $('#contact').scrollIntoView({ behavior: 'instant', block: 'start' });
+    $('#phone').focus({ preventScroll: true });
+  });
   $('#phone').addEventListener('input', () => $('#phone').setCustomValidity(''));
   function normalizePhone(value) {
     let digits = value.replace(/\D/g, '');
@@ -154,9 +187,10 @@
       if (!response.ok) throw new Error(response.status === 429 ? 'rate-limit' : 'request-failed');
       const result = await response.json();
       if (result.ok !== true || typeof result.requestId !== 'string' || !result.requestId) throw new Error('invalid-response');
-      $('#form-content').hidden = true;
+      form.hidden = true;
+      $('.form-bottom-note').hidden = true;
       $('#form-success').hidden = false;
-      $('#form-success [data-close]').focus();
+      $('#form-success h3').focus();
       form.reset();
       requestKey = null;
       requestFingerprint = null;
@@ -165,12 +199,12 @@
       formStatus.classList.add('error');
       formStatus.textContent = error.message === 'rate-limit'
         ? 'Слишком много попыток. Попробуйте позже или свяжитесь напрямую.'
-        : 'Не удалось подтвердить отправку. Можно повторить попытку или связаться со мной по телефону либо в Telegram.';
+        : 'Не удалось подтвердить отправку. Повторите попытку или свяжитесь напрямую: по телефону, в Telegram или ВКонтакте.';
     } finally {
       clearTimeout(timeout);
       submitting = false;
       button.disabled = false;
-      button.textContent = 'Получить бесплатный разбор';
+      button.textContent = 'Заказать обратный звонок';
       form.removeAttribute('aria-busy');
     }
   });
